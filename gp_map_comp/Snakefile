@@ -1,0 +1,87 @@
+
+from snakemake.utils import min_version
+min_version("6.0")
+
+import os
+import sys
+
+# define config file and path to Snakefiles from which we import the rules
+configfile: "./config.yaml"
+snakefile_basedir = "/home/lgold/phd/research/projects/connectivity/rna_folding/snakefiles"
+
+# Define the modules (Snakefiles) we want to import rules from
+
+module adaptive_walks_plotting:
+    snakefile: f"{snakefile_basedir}/adaptive_walks/plotting/Snakefile"
+    config: config
+
+rule all:
+    input:
+        "analysis/navigability_over_frequency_over_ruggedness_pop1000000.pdf",
+        expand("{root}/nc_navigability_per_fl.txt", root=[config["gp_map_roots"][root] for root in config["gp_map_roots"]]),
+        expand("{root}/analysis/navigability_comparison_nc_walk_vs_full_walk_pop{pop_size}.pdf", pop_size=config["pop_size"], root=[config["gp_map_roots"][root] for root in config["gp_map_roots"]], fl_id=range(1, config["fitness_landscapes"]["N"]+1)),
+
+
+# # use the below outline to make the navigability over ruffedness etc plots for all three maps
+rule navigability_over_peak_freq_and_ruggedness:
+    input:
+        navigability_per_fl=expand("{root}/navigability_per_fl_pop1000000_seed7339311.csv", root=list(config["gp_map_roots"].values())),
+        nc_graph=expand("{root}/nc_graph.pickle", root=list(config["gp_map_roots"].values())),
+        phenotype_distribution=expand("{root}/phenotype_distribution.txt", root=list(config["gp_map_roots"].values())),
+        ruggedness=expand("{root}/peak_sizes.txt", root=list(config["gp_map_roots"].values())),
+    output:
+        "analysis/navigability_over_frequency_over_ruggedness_pop1000000.pdf"
+    shell:
+        "plot_navigability_over_freq_over_ruggedness_gp_map_comp.py "
+        "-n {input.nc_graph} "
+        "-l {input.navigability_per_fl} "
+        "-p {input.phenotype_distribution} "
+        "-r {input.ruggedness} "
+        "-o {output} "
+
+
+rule nc_uniform_adaptive_walk:
+    input:
+        nc_graph="{root}/nc_graph.pickle",
+        fitness_landscape="{root}/fitness_landscapes/fl_{fl_id}/fl.txt"
+    params:
+        max_steps=config["nc_adaptive_walks"]["max_steps"],
+        sample_size_walks=config["nc_adaptive_walks"]["sample_size_walks"],  # int
+    output:
+        "{root}/fitness_landscapes/fl_{fl_id}/uniform_adaptive_nc_walks/paths_seed{seed}.csv"
+    shell:
+        "nc_graph_adaptive_walks.py "
+        "-n {input.nc_graph} "
+        "-f {input.fitness_landscape} "
+        "-m {params.max_steps} "
+        "-s {params.sample_size_walks} "
+        "-p {output} "
+
+rule compute_nc_walk_navigability_per_fl_and_ruggedness:
+    input:
+        nc_paths=expand("{{root}}/fitness_landscapes/fl_{fl_id}/uniform_adaptive_nc_walks/paths_seed{seed}.csv", fl_id=range(1, config["fitness_landscapes"]["N"]+1),  seed=config["seed"]),
+        fitness_landscapes=expand("{{root}}/fitness_landscapes/fl_{fl_id}/fl.txt", fl_id=range(1, config["fitness_landscapes"]["N"]+1)),
+        nc_graph="{root}/nc_graph.pickle"
+    output:
+        "{root}/nc_navigability_per_fl.txt"
+    shell:
+        "compute_nc_walk_navigability_per_fl_and_ruggedness.py "
+        "-p {input.nc_paths} "  # assumes one per fitness landscape
+        "-f {input.fitness_landscapes} "
+        "-n {input.nc_graph} "
+        "-o {output} "
+
+rule comparison_between_navigabilities:
+    input:
+        nc_walk_nav="{root}/nc_navigability_per_fl.txt",
+        nav="{root}/navigability_per_fl_pop{pop_size}.csv"
+    output:
+        "{root}/analysis/navigability_comparison_nc_walk_vs_full_walk_pop{pop_size}.pdf"
+    resources:
+        mem_mb_per_cpu=config["min_mem_per_cpu"],
+        runtime=config["max_runtime"],
+    shell:
+        "plot_navigability_comparison.py "
+        "-n {input.nc_walk_nav} "
+        "-l {input.nav} "
+        "-o {output} "

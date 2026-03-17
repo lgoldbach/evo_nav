@@ -1,0 +1,27 @@
+gp_map_roots:
+  RNA12: "RNA/RNA12"
+  RNA13GC: "RNA/RNA13GC"
+  # RNA15GC: "/home/lgold/phd/research/projects/connectivity/rna_folding/experiments/RNA15/GC_viennaRNA"
+  # RNA20GC: "/home/lgold/phd/research/projects/connectivity/rna_folding/experiments/RNA20/GC_viennaRNA"
+  HP5x5: "HP/HP5x5"
+  HP20: "HP/HP20"
+  # HP3x3x3: "HP/HP3x3x3"
+  S28: "polyomino/S2_8"
+  S33: "polyomino/S3_3"
+  
+seed: 1111
+
+fitness_landscapes:
+  N: 20
+
+pop_size: 1000000
+
+nc_adaptive_walks:
+  max_steps: 1000
+  sample_size_walks: 1000 # int
+
+# the resources below are exessive for most rules but
+# adapting resources too much would often cause errors on our cluster and
+# this was a stable setup.
+max_runtime: "1d"  # 1 day
+min_mem_per_cpu: 20000   
