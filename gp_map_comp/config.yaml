@@ -12,7 +12,7 @@ gp_map_roots:
 seed: 1111
 
 fitness_landscapes:
-  N: 20
+  N: 200
 
 pop_size: 1000000
 

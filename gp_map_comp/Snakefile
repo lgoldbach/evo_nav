@@ -29,6 +29,9 @@ rule navigability_over_peak_freq_and_ruggedness:
         nc_graph=expand("{root}/nc_graph.pickle", root=list(config["gp_map_roots"].values())),
         phenotype_distribution=expand("{root}/phenotype_distribution.txt", root=list(config["gp_map_roots"].values())),
         ruggedness=expand("{root}/peak_sizes.txt", root=list(config["gp_map_roots"].values())),
+    resources:
+        mem_mb_per_cpu=config["min_mem_per_cpu"],
+        runtime=config["max_runtime"],
     output:
         "analysis/navigability_over_frequency_over_ruggedness_pop1000000.pdf"
     shell:
@@ -39,7 +42,6 @@ rule navigability_over_peak_freq_and_ruggedness:
         "-r {input.ruggedness} "
         "-o {output} "
 
-
 rule nc_uniform_adaptive_walk:
     input:
         nc_graph="{root}/nc_graph.pickle",
@@ -47,6 +49,9 @@ rule nc_uniform_adaptive_walk:
     params:
         max_steps=config["nc_adaptive_walks"]["max_steps"],
         sample_size_walks=config["nc_adaptive_walks"]["sample_size_walks"],  # int
+    resources:
+        mem_mb_per_cpu=config["min_mem_per_cpu"],
+        runtime=config["max_runtime"],
     output:
         "{root}/fitness_landscapes/fl_{fl_id}/uniform_adaptive_nc_walks/paths_seed{seed}.csv"
     shell:
@@ -64,6 +69,9 @@ rule compute_nc_walk_navigability_per_fl_and_ruggedness:
         nc_graph="{root}/nc_graph.pickle"
     output:
         "{root}/nc_navigability_per_fl.txt"
+    resources:
+        mem_mb_per_cpu=config["min_mem_per_cpu"],
+        runtime=config["max_runtime"],
     shell:
         "compute_nc_walk_navigability_per_fl_and_ruggedness.py "
         "-p {input.nc_paths} "  # assumes one per fitness landscape
